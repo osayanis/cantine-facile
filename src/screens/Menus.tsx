@@ -1,0 +1,60 @@
+import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { SERVED_WEEKDAYS, YEAR, mealById } from '../../shared/config.ts'
+import { addDays, closureOn, isEditable, isServed, mondayOf, nextServed } from '../../shared/rules.ts'
+import { DishLine } from '../components/DayMenu.tsx'
+import { cap, dayMonth, weekLabel, weekdayName } from '../format.ts'
+import { useStore } from '../store.tsx'
+
+export function Menus() {
+  const { state, planned, draft, setDays } = useStore()
+  const current = mondayOf(nextServed(state.now.date) ?? YEAR.to)
+  const [week, setWeek] = useState(current)
+  const days = SERVED_WEEKDAYS.map((d) => addDays(week, d - 1))
+  const closed = days.every((d) => !isServed(d))
+
+  return (
+    <div className="page menus">
+      <header className="row-head">
+        <h1>Menus du {weekLabel(week)}</h1>
+        <div className="steps">
+          {week !== current && <button className="btn small" onClick={() => setWeek(current)}>Prochains repas</button>}
+          <button className="icon-btn" aria-label="Semaine précédente" disabled={week <= YEAR.from} onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={22} /></button>
+          <button className="icon-btn" aria-label="Semaine suivante" disabled={addDays(week, 7) > YEAR.to} onClick={() => setWeek(addDays(week, 7))}><ChevronRight size={22} /></button>
+        </div>
+      </header>
+      {closed ? (
+        <div className="blank"><p>{closureOn(days[0])?.label ?? 'La cantine est fermée'}. Aucun repas servi cette semaine.</p></div>
+      ) : (
+        <div className="menu-days">
+          {days.map((d) => {
+            const menu = state.menus.find((m) => m.date === d)
+            return (
+              <article key={d} className={d === state.now.date ? 'is-today' : ''}>
+                <h2>{cap(weekdayName(d))}<small>{dayMonth(d)}</small></h2>
+                {menu ? <ul className="dishes">{menu.dishes.map((x) => <DishLine key={x.course} dish={x} />)}</ul> : <p className="muted">{closureOn(d)?.label ?? 'Fermé'}</p>}
+                {menu && (
+                  <div className="menu-kids">
+                    {state.children.map((c) => {
+                      const meal = planned(c.id, d)
+                      const pending = draft(c.id, d) !== undefined
+                      const can = isEditable(d, state.now)
+                      if (!can && !meal) return null
+                      return (
+                        <button key={c.id} disabled={!can} aria-pressed={!!meal} className={`chip ${meal ?? ''} ${pending ? 'pending' : ''}`}
+                          onClick={() => setDays([{ childId: c.id, date: d, meal: meal ? null : 'self' }])}>
+                          {meal ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}{c.name}{meal && meal !== 'self' ? ` (${mealById(meal)!.short.toLowerCase()})` : ''}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      )}
+      <p className="muted fine">Menus d'exemple servis au self. Les alertes suivent les allergènes cochés dans les réglages ; en cas d'allergie, la cuisine reste la référence.</p>
+    </div>
+  )
+}
