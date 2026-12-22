@@ -3,7 +3,7 @@ import { TOPUP_MIN, mealById } from '../../shared/config.ts'
 import { dayShort, euro, of, plural } from '../format.ts'
 import { useStore } from '../store.tsx'
 import { Money } from './Money.tsx'
-import { Fault, MealIcon, useAction } from './ui.tsx'
+import { Avatar, Fault, MealIcon, useAction } from './ui.tsx'
 
 export function Review({ onDone }: { onDone?: () => void }) {
   const { review, count, total, setDays, clearDrafts, submit, send } = useStore()
@@ -26,11 +26,11 @@ export function Review({ onDone }: { onDone?: () => void }) {
       <div className="review-scroll">
         {review.map(({ child, lines, after }) => (
           <section key={child.id}>
-            <h3>{child.name}</h3>
+            <h3><Avatar id={child.id} size={28} />{child.name}</h3>
             <ul>
               {lines.map((l) => (
                 <li key={l.date} className={l.after ? '' : 'gone'}>
-                  <span className={`dot ${l.meal}`}><MealIcon meal={l.meal} size={15} /></span>
+                  <span className={`dot ${l.meal}`}><MealIcon meal={l.meal} size={24} /></span>
                   <span className="grow">
                     <b>{dayShort(l.date)}</b>
                     <small>{!l.after ? 'Repas annulé' : l.before ? `${mealById(l.before)!.short} devient ${mealById(l.after)!.short}` : mealById(l.after)!.short}</small>

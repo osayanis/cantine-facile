@@ -25,7 +25,13 @@ Autres commandes : `npm test` (règles et argent), `npm run check` (types), `npm
 
 - Réserver bloque le montant ; il est débité le lendemain du repas. Annuler avant la limite le libère.
 - Un lot de modifications est enregistré en entier ou pas du tout.
-- Dans l'interface, le jaune signifie toujours « pas encore validé ».
+
+## Identité visuelle
+
+- Un repas réservé est un **ticket en papier** : bleu pour le self, vert pour le panier, corail pour le fast-food. Encre noire dessus, en clair comme en sombre.
+- Contour en tirets et pastille jaune : pas encore validé. Gris : libre.
+- Le jaune est la couleur de la marque et des actions principales. Le fond reste vraiment blanc ou vraiment noir, sans teinte.
+- Titres en Gabarito, texte en Figtree. Couleurs et formes sont en tête de `src/styles.css`.
 
 ## Avant un usage réel
 

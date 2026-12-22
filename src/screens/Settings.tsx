@@ -39,7 +39,7 @@ export function Settings() {
                 {MEALS.map((m) => (
                   <label key={m.id} className={`opt ${m.id} ${child.pattern[d] === m.id ? 'on' : ''}`}>
                     <input type="radio" name={`p${d}`} checked={child.pattern[d] === m.id} onChange={() => setDay(d, m.id)} />
-                    <MealIcon meal={m.id} size={17} />{m.short}
+                    <MealIcon meal={m.id} size={26} />{m.short}
                   </label>
                 ))}
                 <label className={`opt ${child.pattern[d] ? '' : 'on'}`}><input type="radio" name={`p${d}`} checked={!child.pattern[d]} onChange={() => setDay(d, null)} />Aucun</label>

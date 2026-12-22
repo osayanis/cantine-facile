@@ -1,6 +1,6 @@
 {
   "name": "CantineFacile", "short_name": "Cantine", "lang": "fr", "start_url": "/", "display": "standalone",
-  "background_color": "#f5f7fa", "theme_color": "#f5f7fa",
+  "background_color": "#ffffff", "theme_color": "#ffffff",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

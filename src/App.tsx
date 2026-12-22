@@ -68,14 +68,16 @@ function Shell() {
   return (
     <div className={`shell ${count ? 'has-draft' : ''} ${path === '/reserver' ? 'booking' : ''}`}>
       <a className="skip" href="#contenu">Aller au contenu</a>
-      <nav className="nav" aria-label="Principale">
+      <header className="top">
         <Logo />
+        <div className="who"><span>{state.parent}</span><button className="icon-btn" onClick={logout} aria-label="Se déconnecter"><LogOut size={18} /></button></div>
+      </header>
+      <nav className="nav" aria-label="Principale">
         <ul>
           {NAV.map(({ path: p, label, short, Icon }) => (
-            <li key={p}><a {...link(p)} aria-current={path === p ? 'page' : undefined}><Icon size={21} aria-hidden />{short ? <><span className="narrow-only" aria-hidden>{short}</span><span className="wide-only">{label}</span></> : <span>{label}</span>}</a></li>
+            <li key={p}><a {...link(p)} aria-current={path === p ? 'page' : undefined}><Icon size={21} strokeWidth={2.2} aria-hidden />{short ? <><span className="narrow-only" aria-hidden>{short}</span><span className="wide-only">{label}</span></> : <span>{label}</span>}</a></li>
           ))}
         </ul>
-        <div className="who"><span>{state.parent}</span><button className="icon-btn" onClick={logout} aria-label="Se déconnecter"><LogOut size={18} /></button></div>
       </nav>
       <main id="contenu" tabIndex={-1}>
         {(!online || fromCache) && <p className="offline" role="status">Hors connexion. Vous voyez les dernières données reçues.</p>}

@@ -100,9 +100,8 @@ export function Book() {
           {MEALS.map((m) => (
             <label key={m.id} className={`meal ${m.id} ${meal === m.id ? 'on' : ''}`}>
               <input type="radio" name="meal" checked={meal === m.id} onChange={() => setMeal(m.id)} />
-              <MealIcon meal={m.id} size={22} />
-              <b>{m.short}</b>
-              <span className="num">{euro(m.price)}</span>
+              <MealIcon meal={m.id} size={44} />
+              <span><b>{m.short}</b><span className="num">{euro(m.price)}</span></span>
             </label>
           ))}
         </fieldset>
@@ -136,7 +135,7 @@ export function Book() {
                 <button key={d} style={style} data-day={d} data-open={isEditable(d, state.now) ? d : undefined} onClick={() => tapDay(d)} aria-pressed={!!will} aria-label={`${dayLong(d)}, ${status}`}
                   className={`day ${show ?? ''} ${pending ? 'pending' : ''} ${pending && !will ? 'removing' : ''} ${isEditable(d, state.now) ? '' : 'locked'} ${d === focus ? 'focus' : ''} ${today ? 'today' : ''}`}>
                   <span>{n}</span>
-                  {show && <MealIcon key={`${show}${pending}`} meal={show} size={17} />}
+                  {show && <MealIcon key={`${show}${pending}`} meal={show} size={24} />}
                 </button>
               )
             })}
@@ -152,7 +151,7 @@ export function Book() {
               <span>Réserver aussi pour {others.map((o) => o.name).join(' et ')}</span>
             </label>
           )}
-          <p className="muted fine">Glissez sur plusieurs jours pour les remplir d'un trait, ou touchez « lun », « mar », « jeu », « ven » pour toute la colonne. Modifiable jusqu'à la veille, {DEADLINE_HOUR}{'\u00a0'}h.</p>
+          <p className="muted fine">Glissez sur plusieurs jours pour les remplir d'un trait, ou touchez le nom d'un jour pour remplir sa colonne. Modifiable jusqu'à la veille, {DEADLINE_HOUR}{'\u00a0'}h.</p>
         </div>
       </div>
       <aside className="book-side">

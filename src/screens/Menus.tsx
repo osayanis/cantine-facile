@@ -1,10 +1,11 @@
-import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { SERVED_WEEKDAYS, YEAR, mealById } from '../../shared/config.ts'
 import { addDays, closureOn, isEditable, isServed, mondayOf, nextServed } from '../../shared/rules.ts'
 import { Dishes } from '../components/DayMenu.tsx'
 import { DaySheet } from '../components/DaySheet.tsx'
 import { Tray } from '../components/Tray.tsx'
+import { Avatar, MealIcon } from '../components/ui.tsx'
 import { cap, dayLong, dayMonth, weekLabel, weekdayName } from '../format.ts'
 import { useStore } from '../store.tsx'
 
@@ -44,9 +45,9 @@ export function Menus() {
                       const can = isEditable(d, state.now)
                       if (!can && !meal) return null
                       return (
-                        <button key={c.id} disabled={!can} aria-pressed={!!meal} className={`chip ${meal ?? ''} ${pending ? 'pending' : ''}`}
+                        <button key={c.id} aria-label={`${c.name}, ${dayLong(d)} : ${meal ? mealById(meal)!.short : 'réserver le self'}`} disabled={!can} aria-pressed={!!meal} className={`chip ${meal ?? ''} ${pending ? 'pending' : ''}`}
                           onClick={() => setDays([{ childId: c.id, date: d, meal: meal ? null : 'self' }])}>
-                          {meal ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}{c.name}{meal && meal !== 'self' ? ` (${mealById(meal)!.short.toLowerCase()})` : ''}
+                          <Avatar id={c.id} size={26} />{c.name}{meal ? <MealIcon meal={meal} size={22} /> : <Plus size={16} strokeWidth={2.6} aria-hidden />}
                         </button>
                       )
                     })}

@@ -7,7 +7,7 @@ import { useStore } from '../store.tsx'
 import { Dishes } from './DayMenu.tsx'
 import { Review } from './Review.tsx'
 import { Tray } from './Tray.tsx'
-import { MealIcon, Sheet } from './ui.tsx'
+import { Avatar, MealIcon, Sheet } from './ui.tsx'
 
 /** Tout ce qu'on peut savoir et changer pour un jour, sans quitter l'écran. */
 export function DaySheet({ date, onClose }: { date: string | null; onClose: () => void }) {
@@ -35,12 +35,12 @@ function Body({ date, onClose }: { date: string; onClose: () => void }) {
           const meal = planned(c.id, date)
           return (
             <fieldset key={c.id} className="kid-pick" disabled={!can}>
-              <legend>{c.name}</legend>
+              <legend><Avatar id={c.id} size={28} />{c.name}</legend>
               <div className="opts four">
                 {MEALS.map((m) => (
                   <label key={m.id} className={`opt ${m.id} ${meal === m.id ? 'on' : ''}`}>
                     <input type="radio" name={`d${c.id}`} checked={meal === m.id} onChange={() => { setDays([{ childId: c.id, date, meal: m.id }]); setLook(m.id) }} />
-                    <MealIcon meal={m.id} size={18} />{m.short}
+                    <MealIcon meal={m.id} size={26} />{m.short}
                   </label>
                 ))}
                 <label className={`opt ${meal ? '' : 'on'}`}><input type="radio" name={`d${c.id}`} checked={!meal} onChange={() => setDays([{ childId: c.id, date, meal: null }])} />Aucun</label>

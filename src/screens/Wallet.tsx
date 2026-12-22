@@ -112,7 +112,7 @@ function Operations() {
               const meal = t.kind === 'meal' ? mealOf.get(t.date) : undefined
               return (
                 <li key={t.id}>
-                  <span className={`dot ${meal ?? ''}`}>{meal ? <MealIcon meal={meal} size={15} /> : t.kind === 'transfer' ? <ArrowLeftRight size={15} aria-hidden /> : <Plus size={15} aria-hidden />}</span>
+                  <span className={`dot ${meal ?? ''}`}>{meal ? <MealIcon meal={meal} size={24} /> : t.kind === 'transfer' ? <ArrowLeftRight size={15} aria-hidden /> : <Plus size={15} aria-hidden />}</span>
                   <span className="grow">{meal ? mealById(meal)!.name + ', ' + mealById(meal)!.place.toLowerCase() : t.label}<small>{dayShort(t.date)}</small></span>
                   <span className={`num ${t.amount > 0 ? 'plus' : ''}`}>{t.amount > 0 ? '+' : ''}{euro(t.amount)}</span>
                 </li>
