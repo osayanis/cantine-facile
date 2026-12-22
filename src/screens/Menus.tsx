@@ -1,65 +1,70 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { SERVED_WEEKDAYS, YEAR, mealById } from '../../shared/config.ts'
-import { addDays, closureOn, isEditable, isServed, mondayOf, nextServed } from '../../shared/rules.ts'
-import { Dishes } from '../components/DayMenu.tsx'
-import { DaySheet } from '../components/DaySheet.tsx'
-import { Tray } from '../components/Tray.tsx'
-import { Avatar, MealIcon } from '../components/ui.tsx'
-import { cap, dayLong, dayMonth, weekLabel, weekdayName } from '../format.ts'
-import { useStore } from '../store.tsx'
+import { YEAR } from '../../shared/config.ts'
+import { addDays, closureOn, mainOf, mondayOf } from '../../shared/rules.ts'
+import type { Course, FamilyState, Menu } from '../../shared/types.ts'
+import { DaySheet } from '../components/DayPanel.tsx'
+import { Dishes } from '../components/Dishes.tsx'
+import { PlateIcon, Tray } from '../components/Tray.tsx'
+import { Avatar } from '../components/ui.tsx'
+import { cap, dayMonth, weekLabel, weekdayName } from '../format.ts'
+import { useFamily, useStore } from '../store.tsx'
+import { MenuSheet } from './kitchen/MenuSheet.tsx'
 
+/** Les menus de la semaine. Les familles y choisissent, la cuisine les écrit. */
 export function Menus() {
-  const { state, planned, draft, setDays } = useStore()
-  const current = mondayOf(nextServed(state.now.date) ?? YEAR.to)
-  const [week, setWeek] = useState(current)
+  const { state } = useStore()
+  const [week, setWeek] = useState(() => mondayOf(state.menus.find((m) => m.date >= state.now.date)?.date ?? YEAR.to))
   const [day, setDay] = useState<string | null>(null)
-  const days = SERVED_WEEKDAYS.map((d) => addDays(week, d - 1))
-  const closed = days.every((d) => !isServed(d))
-
+  const menus = state.menus.filter((m) => m.date >= week && m.date < addDays(week, 7))
+  const kitchen = state.role === 'cuisine'
   return (
-    <div className="page menus">
+    <div className="page">
       <header className="row-head">
         <h1>Menus du {weekLabel(week)}</h1>
         <div className="steps">
-          {week !== current && <button className="btn small" onClick={() => setWeek(current)}>Prochains repas</button>}
-          <button className="icon-btn" aria-label="Semaine précédente" disabled={week <= YEAR.from} onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={22} /></button>
-          <button className="icon-btn" aria-label="Semaine suivante" disabled={addDays(week, 7) > YEAR.to} onClick={() => setWeek(addDays(week, 7))}><ChevronRight size={22} /></button>
+          <button className="icon-btn" aria-label="Semaine précédente" disabled={week <= YEAR.from} onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={20} /></button>
+          <button className="icon-btn" aria-label="Semaine suivante" disabled={addDays(week, 7) > YEAR.to} onClick={() => setWeek(addDays(week, 7))}><ChevronRight size={20} /></button>
         </div>
       </header>
-      {closed ? (
-        <div className="blank"><p>{closureOn(days[0])?.label ?? 'La cantine est fermée'}. Aucun repas servi cette semaine.</p></div>
-      ) : (
-        <div className="menu-days">
-          {days.map((d) => {
-            const menu = state.menus.find((m) => m.date === d)
-            return (
-              <article key={d} className={d === state.now.date ? 'is-today' : ''}>
-                <h2>{cap(weekdayName(d))}<small>{dayMonth(d)}</small></h2>
-                {menu ? <><button className="tray-btn" aria-label={`Voir ${dayLong(d)}`} onClick={() => setDay(d)}><Tray menu={menu} date={d} /></button><Dishes menu={menu} /></> : <p className="muted">{closureOn(d)?.label ?? 'Fermé'}</p>}
-                {menu && (
-                  <div className="menu-kids">
-                    {state.children.map((c) => {
-                      const meal = planned(c.id, d)
-                      const pending = draft(c.id, d) !== undefined
-                      const can = isEditable(d, state.now)
-                      if (!can && !meal) return null
-                      return (
-                        <button key={c.id} aria-label={`${c.name}, ${dayLong(d)} : ${meal ? mealById(meal)!.short : 'réserver le self'}`} disabled={!can} aria-pressed={!!meal} className={`chip ${meal ?? ''} ${pending ? 'pending' : ''}`}
-                          onClick={() => setDays([{ childId: c.id, date: d, meal: meal ? null : 'self' }])}>
-                          <Avatar id={c.id} size={26} />{c.name}{meal ? <MealIcon meal={meal} size={22} /> : <Plus size={16} strokeWidth={2.6} aria-hidden />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </article>
-            )
-          })}
-        </div>
-      )}
-      <DaySheet date={day} onClose={() => setDay(null)} />
-      <p className="muted fine">Menus d'exemple servis au self. Les alertes suivent les allergènes cochés dans les réglages ; en cas d'allergie, la cuisine reste la référence.</p>
+      {menus.length ? <div className="menu-days">{menus.map((m) => <Day key={m.date} menu={m} onOpen={() => setDay(m.date)} />)}</div>
+        : <div className="blank"><p>{closureOn(week)?.label ?? 'Pas de service'} : pas de cantine cette semaine.</p></div>}
+      <p className="muted fine">{kitchen ? "Les menus d'exemple couvrent toute l'année. Les familles voient vos changements aussitôt." : "Touchez un plat pour voir ses allergènes. En cas d'allergie, la cuisine reste la référence."}</p>
+      {kitchen ? <MenuSheet date={day} onClose={() => setDay(null)} /> : <DaySheet date={day} onClose={() => setDay(null)} />}
+    </div>
+  )
+}
+
+function Day({ menu, onOpen }: { menu: Menu; onOpen: () => void }) {
+  const { state } = useStore()
+  const [active, setActive] = useState<Course | null>(null)
+  const today = menu.date === state.now.date
+  const taste = state.tastes.find((t) => t.name === mainOf(menu, 'plat').name)
+  const kitchen = state.role === 'cuisine'
+  return (
+    <article className={`${today ? 'is-today' : ''} ${menu.closed ? 'is-closed' : ''}`}>
+      <h2>{cap(weekdayName(menu.date))}<small>{dayMonth(menu.date)}</small></h2>
+      <Tray menu={menu} active={active} onPick={setActive} />
+      {menu.closed ? <p className="note bad">Fermé : {menu.closed}</p> : menu.note && <p className="note">{menu.note}</p>}
+      <Dishes menu={menu} both kids={kitchen ? [] : state.children} active={active} onPick={setActive} />
+      <footer>
+        {taste && taste.votes >= 5 && <p className="loved"><Heart size={16} aria-hidden />{Math.round(taste.loved * 100)} % des élèves ont adoré ce plat</p>}
+        {kitchen ? menu.date >= state.now.date && <button className="btn small" onClick={onOpen}><Pencil size={16} aria-hidden />Modifier</button>
+          : !menu.closed && <Kids menu={menu} onOpen={onOpen} />}
+      </footer>
+    </article>
+  )
+}
+
+function Kids({ menu, onOpen }: { menu: Menu; onOpen: () => void }) {
+  const { state, plan } = useFamily()
+  return (
+    <div className="menu-kids">
+      {(state as FamilyState).children.map((c) => {
+        const p = plan(c.id, menu.date)
+        const name = p && mainOf(menu, p.dish).name
+        return <button key={c.id} className={`chip ${p?.eats ? p.dish : ''}`} onClick={onOpen} aria-label={`${c.name} : ${p?.eats ? name : 'ne mange pas'}`}><Avatar id={c.id} size={32} />{p?.eats ? <PlateIcon name={name!} size={32} /> : <span className="muted">absent</span>}</button>
+      })}
     </div>
   )
 }

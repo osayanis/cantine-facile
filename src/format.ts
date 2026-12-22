@@ -13,6 +13,8 @@ export const weekdayShort = fmt({ weekday: 'short' })
 export const monthName = fmt({ month: 'long' })
 export const monthYear = fmt({ month: 'long', year: 'numeric' })
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** Minuscule au début seulement : « saucisse de Toulouse ». */
+export const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n < 2 ? one : many}`
 export const weekLabel = (iso: string) => {
   const a = mondayOf(iso), b = addDays(a, 4)

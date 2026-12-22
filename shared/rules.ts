@@ -1,4 +1,5 @@
-import { CLOSURES, DEADLINE_HOUR, SERVED_WEEKDAYS, YEAR, type Closure, type MealId } from './config.ts'
+import { CANCEL_HOUR, CLOSURES, DEADLINE_HOUR, SERVED_WEEKDAYS, YEAR, type Closure, type DishId } from './config.ts'
+import type { Child, Dish, Menu } from './types.ts'
 
 // Les dates sont des chaînes « AAAA-MM-JJ » : elles se comparent telles quelles
 // et ne changent jamais de jour selon le fuseau du téléphone.
@@ -47,16 +48,39 @@ export const closureOn = (iso: string): Closure | undefined => CLOSURES.find((c)
 export const isServed = (iso: string) =>
   iso >= YEAR.from && iso <= YEAR.to && SERVED_WEEKDAYS.includes(weekday(iso)) && !closureOn(iso)
 
-/** Peut-on encore réserver, changer ou annuler ce jour ? */
+/** Peut-on encore ajouter un repas ou changer de plat ce jour-là ? */
 export function isEditable(iso: string, now = parisNow()): boolean {
   if (!isServed(iso)) return false
   const eve = addDays(iso, -1)
   return now.date < eve || (now.date === eve && now.hour < DEADLINE_HOUR)
 }
 
-export function nextServed(from: string): string | undefined {
-  for (let d = from; d <= YEAR.to; d = addDays(d, 1)) if (isServed(d)) return d
+/** Peut-on encore dire que l'enfant ne mangera pas ? */
+export const isCancellable = (iso: string, now = parisNow()) =>
+  isServed(iso) && (now.date < iso || (now.date === iso && now.hour < CANCEL_HOUR))
+
+export function servedBetween(from: string, to: string): string[] {
+  const days: string[] = []
+  for (let d = from < YEAR.from ? YEAR.from : from; d <= to && d <= YEAR.to; d = addDays(d, 1)) if (isServed(d)) days.push(d)
+  return days
 }
 
-export type WeekPattern = Partial<Record<'1' | '2' | '4' | '5', MealId>>
-export const patternFor = (p: WeekPattern, iso: string) => p[String(weekday(iso)) as keyof WeekPattern]
+export const mainOf = (menu: Menu, dish: DishId): Dish => (dish === 'vege' ? menu.alt : menu.dishes.find((d) => d.course === 'Plat')!)
+/** Les plats réellement servis à un enfant, selon son choix. */
+export const servedDishes = (menu: Menu, dish: DishId): Dish[] => menu.dishes.map((d) => (d.course === 'Plat' ? mainOf(menu, dish) : d))
+
+type Eater = Pick<Child, 'allergens' | 'diet'>
+const clashes = (c: Eater, d: Dish) =>
+  d.allergens.some((a) => c.allergens.includes(a)) || (c.diet !== 'tout' && d.tags.includes('porc'))
+
+/** Plats à ne pas servir à cet enfant, parmi ceux de son plateau. */
+export const toAvoid = (c: Eater, menu: Menu, dish: DishId) => servedDishes(menu, dish).filter((d) => clashes(c, d))
+
+/** Le plat retenu quand la famille n'a rien choisi, et pourquoi. */
+export function autoDish(c: Eater, menu: Menu): { dish: DishId; why?: string } {
+  if (c.diet === 'vege') return { dish: 'vege' }
+  const main = mainOf(menu, 'plat')
+  if (!clashes(c, main) || clashes(c, menu.alt)) return { dish: 'plat' }
+  const hits = main.allergens.filter((a) => c.allergens.includes(a))
+  return { dish: 'vege', why: hits.length ? `le plat du jour contient : ${hits.join(', ')}` : 'le plat du jour contient du porc' }
+}

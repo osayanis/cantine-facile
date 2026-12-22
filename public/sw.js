@@ -1,8 +1,8 @@
 // Hors connexion : l'application s'ouvre et montre les dernières données reçues.
-const SHELL = 'cf-shell-1'
-const DATA = 'cf-data'
+const SHELL = 'cf-shell-2'
+const DATA = 'cf-data-2'
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin) return

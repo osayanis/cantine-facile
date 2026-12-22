@@ -1,32 +1,36 @@
 // Tout ce qui dépend de l'établissement est ici. À relire chaque année.
 
-export type MealId = 'self' | 'panier' | 'fastfood'
+/** Prix d'un repas, en centimes. Exemple : à remplacer par le tarif de l'école. */
+export const PRICE = 420
 
-export interface MealType {
-  id: MealId
-  short: string
-  name: string
-  place: string
-  /** Prix en centimes. */
-  price: number
-  about: string
-}
+/** Chaque jour, deux plats au choix. Le second est toujours végétarien. */
+export type DishId = 'plat' | 'vege'
 
-export const MEALS: MealType[] = [
-  // 7,10 € est le prix relevé dans l'ancienne application.
-  { id: 'self', short: 'Self', name: 'Plateau repas', place: 'Self', price: 710, about: 'Entrée, plat, laitage et dessert' },
-  // Les deux prix suivants sont des exemples : l'ancienne application ne les montrait pas.
-  { id: 'panier', short: 'Panier', name: 'Panier repas', place: 'Cantine', price: 590, about: 'Sandwich, crudités et fruit à emporter' },
-  { id: 'fastfood', short: 'Fast-food', name: 'Plateau repas', place: 'Fast-food', price: 710, about: 'Burger ou wrap, accompagnement et dessert' },
+export type Hunger = 1 | 2 | 3
+export const HUNGERS: { id: Hunger; label: string; short: string; share: number }[] = [
+  { id: 1, label: 'Petite faim', short: 'Petite', share: 0.7 },
+  { id: 2, label: 'Faim normale', short: 'Normale', share: 1 },
+  { id: 3, label: 'Grande faim', short: 'Grande', share: 1.3 },
 ]
 
-export const mealById = (id: string) => MEALS.find((m) => m.id === id)
+export type Diet = 'tout' | 'sans-porc' | 'vege'
+export const DIETS: { id: Diet; label: string }[] = [
+  { id: 'tout', label: 'Mange de tout' },
+  { id: 'sans-porc', label: 'Sans porc' },
+  { id: 'vege', label: 'Végétarien' },
+]
+
+export const GRADES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e']
 
 /** Jours servis, 1 = lundi. Pas de cantine le mercredi. */
 export const SERVED_WEEKDAYS = [1, 2, 4, 5]
 
-/** Un repas se réserve ou s'annule jusqu'à la veille à cette heure (Paris). Règle supposée. */
+/** Ajouter un repas ou changer de plat : jusqu'à la veille à cette heure (Paris). Règle supposée. */
 export const DEADLINE_HOUR = 18
+/** Annuler un repas (enfant malade) : jusqu'au matin même à cette heure. Règle supposée. */
+export const CANCEL_HOUR = 9
+/** Un vote se ferme ce nombre de jours avant le repas, le temps de commander. */
+export const VOTE_DAYS = 3
 
 export interface Closure { from: string; to: string; label: string }
 
@@ -49,6 +53,3 @@ export const ALLERGENS = [
   'fruits à coque', 'soja', 'céleri', 'moutarde', 'sésame', 'lupin', 'sulfites',
 ] as const
 export type Allergen = (typeof ALLERGENS)[number]
-
-export const TOPUP_MIN = 500
-export const TOPUP_MAX = 30000

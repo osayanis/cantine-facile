@@ -1,18 +1,15 @@
+import { Frown, Meh, Smile } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { MealId } from '../../shared/config.ts'
-import { useStore } from '../store.tsx'
+import type { Score } from '../../shared/types.ts'
+import { useFamily } from '../store.tsx'
 
-/** Petits dessins de repas, dans le même style que le plateau. */
-const GLYPHS: Record<MealId, ReactNode> = {
-  self: <><rect x="1" y="6.500" width="30" height="21.500" rx="5.500" fill="#161513" opacity=".18" /><rect x="1" y="5" width="30" height="21.500" rx="5.500" fill="#2c62d8" /><circle cx="11.700" cy="15.800" r="7.900" fill="#fff" /><path d="M10.900 10.600a5.200 5.200 0 0 0 0 10.400Z" fill="#f0762e" /><path d="M12.700 10.700a5.200 5.200 0 0 1 0 10.200Z" fill="#4fa64a" /><circle cx="24.800" cy="10.800" r="3.500" fill="#fff" /><circle cx="24.800" cy="10.800" r="2" fill="#ffd43b" /><circle cx="24.800" cy="20.300" r="3.900" fill="#fff" /><circle cx="24.800" cy="20.300" r="2.400" fill="#da3b36" /></>,
-  panier: <><path d="M3.500 25.500 27.500 6.200a1.800 1.800 0 0 1 2.900 1.400v17.900Z" fill="#c98b45" stroke="#c98b45" strokeWidth="3" strokeLinejoin="round" /><path d="M9.500 23.500 27.300 9.200v14.300Z" fill="#fbe9c6" /><path d="M3.500 26.300q2.250 2.600 4.500 0t4.500 0 4.500 0 4.500 0 4.500 0 4.500 0" fill="none" stroke="#4fa64a" strokeWidth="3" strokeLinecap="round" /></>,
-  fastfood: <><path d="M4 14.500C4 7.500 9 4 16 4s12 3.500 12 10.500Z" fill="#e39a43" /><path d="M11 8.800h.1M16 7.600h.1M21 9.200h.1" stroke="#fdeecb" strokeWidth="2.200" strokeLinecap="round" /><path d="M3.500 17.300q2.100 2.700 4.200 0t4.200 0 4.200 0 4.200 0 4.200 0 4 0" fill="none" stroke="#4fa64a" strokeWidth="3.200" strokeLinecap="round" /><rect x="4" y="19.500" width="24" height="4.200" rx="2.100" fill="#6e3423" /><path d="M4 25h24a5 5 0 0 1-5 4.500H9A5 5 0 0 1 4 25Z" fill="#d38a37" /></>,
-}
-export const MealIcon = ({ meal, size = 24 }: { meal: MealId; size?: number }) => <svg className="glyph" width={size} height={size} viewBox="0 0 32 32" aria-hidden>{GLYPHS[meal]}</svg>
+export const SCORES: { score: Score; label: string; Icon: typeof Smile }[] = [
+  { score: 3, label: 'Adoré', Icon: Smile }, { score: 2, label: 'Correct', Icon: Meh }, { score: 1, label: 'Pas aimé', Icon: Frown },
+]
 
 /** Jeton d'un enfant : une forme et une couleur à lui. */
 export function Avatar({ id, size = 36 }: { id: number; size?: number }) {
-  const { state } = useStore()
+  const { state } = useFamily()
   const i = state.children.findIndex((c) => c.id === id)
   return <span className={`avatar a${i % 4}`} style={{ width: size, height: size, fontSize: size * 0.46 }} aria-hidden>{state.children[i].name[0]}</span>
 }
@@ -22,7 +19,7 @@ export function Logo() {
 }
 
 export function ChildTabs() {
-  const { state, childId, setChildId } = useStore()
+  const { state, childId, setChildId } = useFamily()
   if (state.children.length < 2) return <p className="only-child">{state.children[0].name}<small>{state.children[0].grade}</small></p>
   return (
     <div className="tabs" role="radiogroup" aria-label="Enfant">
@@ -37,16 +34,16 @@ export function ChildTabs() {
 }
 
 /** Feuille qui monte du bas sur téléphone, fenêtre centrée sur ordinateur. */
-export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+export function Sheet({ open, onClose, label, wide, children }: { open: boolean; onClose: () => void; label: string; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current!
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) { d.showModal(); d.querySelector<HTMLElement>('.sheet-body')?.focus() }
     if (!open && d.open) d.close()
   }, [open])
   return (
-    <dialog ref={ref} className="sheet" aria-label={label} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
-      {open && <div className="sheet-body">{children}</div>}
+    <dialog ref={ref} className={`sheet ${wide ? 'wide' : ''}`} aria-label={label} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+      {open && <div className="sheet-body" tabIndex={-1}>{children}</div>}
     </dialog>
   )
 }
@@ -65,3 +62,16 @@ export function useAction() {
 }
 
 export const Fault = ({ text }: { text: string }) => <p className="fault" role="alert">{text}</p>
+
+/** Choix unique sous forme de pastilles. */
+export function Options<T extends string | number>({ name, value, options, onChange, className = '' }: { name: string; value: T; options: { id: T; label: ReactNode; className?: string }[]; onChange: (v: T) => void; className?: string }) {
+  return (
+    <div className={`opts ${className}`} role="radiogroup" aria-label={name}>
+      {options.map((o) => (
+        <label key={o.id} className={`opt ${o.className ?? ''} ${o.id === value ? 'on' : ''}`}>
+          <input type="radio" checked={o.id === value} onChange={() => onChange(o.id)} />{o.label}
+        </label>
+      ))}
+    </div>
+  )
+}

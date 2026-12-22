@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
-import type { MealId } from '../../shared/config.ts'
+import type { DishId, Hunger } from '../../shared/config.ts'
+import { mainOf } from '../../shared/rules.ts'
 import type { Dish, Menu } from '../../shared/types.ts'
 
 // Le plateau vu de dessus, dessiné à partir du nom des plats.
@@ -78,6 +79,8 @@ const STARTERS: Rule[] = [
 ]
 /** Plats, dans une ellipse d'environ 40 × 48. */
 const MAINS: Rule[] = [
+  [/quiche|tarte|tourte/i, (r) => <g transform="rotate(-10)"><path d="M-2-46L38 34Q0 56-38 34Z" fill="#1c2747" opacity=".12" transform="translate(1 5)" /><path d="M-2-46L38 34Q0 56-38 34Z" fill="#c98338" /><path d="M-2-40L32 28Q0 45-32 28Z" fill="#f9dc84" />{[[-3, -14], [-10, 6], [9, 4], [-16, 24], [2, 22], [18, 22]].map(([x, y], i) => <rect key={i} x="-6" y="-3" width="12" height="6" rx="3" fill={pick(r, ['#6ea84a', '#8fc266', '#4f8c39'])} transform={`translate(${x} ${y}) rotate(${f(r() * 180)})`} />)}</g>],
+  [/falafel|boulette|galette/i, () => <><ellipse cx="0" cy="4" rx="38" ry="47" fill="#f7f3e6" />{[[-15, -26], [15, -22], [-20, 4], [10, 6], [-6, 32], [22, 30]].map(([x, y]) => <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><circle cy="3" r="15" fill="#1c2747" opacity=".12" /><circle r="15" fill="#a9682f" /><path d="M-8-4A9 9 0 0 1-1-9" fill="none" stroke="#d79a58" strokeWidth="4" strokeLinecap="round" /><circle cx="4" cy="3" r="1.800" fill="#6fa84a" /><circle cx="-3" cy="6" r="1.800" fill="#6fa84a" /></g>)}</>],
   [/lasagne/i, (r) => slab(r, '#ecb04c', ['#d97c2e', '#f8d88c', '#c65330'], '#c4512e')],
   [/parmentier|brandade/i, (r) => slab(r, '#f3d37c', ['#e2ab4a', '#fae7ab', '#d6963a'], '#c98d4b')],
   [/pizza/i, (r) => <>{[-1, 1].map((s) => <g key={s} transform={`translate(${s * 19} ${s * 5}) rotate(${s * 12})`}><path d="M-21-34Q0-44 21-34L2 40Q0 43-2 40Z" fill="#d9964a" /><path d="M-17-29Q0-37 17-29L1 34H-1Z" fill="#f3c65a" />{[[-6, -18], [7, -14], [0, -2], [1, 13]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 2 ? 4 : 5} fill={pick(r, ['#d8432f', '#5b9a42', '#7d3f79'])} />)}</g>)}</>],
@@ -158,53 +161,44 @@ const Loose = ({ x, y, i, children }: { x: number; y: number; i: number; childre
 /** Verre d'eau vu de dessus, avec le numéro qu'on lit au fond. */
 const Glass = ({ n }: { n: number }) => <><circle cy="3" r="28" fill="#1c2747" opacity=".16" /><circle r="28" fill="#e4f1fb" /><circle r="22.5" fill="#bfe0f6" /><path d="M-15-9A17.5 17.5 0 0 1-3-17" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" /><text y="6" textAnchor="middle" fontSize="16" fontWeight="700" fill="#5b8fb5">{n}</text></>
 
+/** Une assiette avec le plat seul : sert d'icône partout où l'on choisit. */
+export const PlateIcon = ({ name, size = 40 }: { name: string; size?: number }) => (
+  <svg className="plate" width={size} height={size} viewBox="-62 -62 124 124" aria-hidden>
+    <circle cy="4" r="58" fill="#161513" opacity=".16" /><circle r="58" fill="#fff" /><circle r="50" fill="#f1f3f7" />
+    <g transform="scale(.92)">{find(MAINS, name)}</g>
+  </svg>
+)
 
-interface Props { meal?: MealId; menu?: Menu; date: string; active?: Dish['course'] | null; onPick?: (c: Dish['course'] | null) => void; className?: string }
-export function Tray({ meal = 'self', menu, date, active, onPick, className = '' }: Props) {
+const PORTION: Record<Hunger, number> = { 1: 0.76, 2: 1, 3: 1.13 }
+
+interface Props { menu: Menu; dish?: DishId; hunger?: Hunger; tone?: 'bleu' | 'vert' | 'rouge'; active?: Dish['course'] | null; onPick?: (c: Dish['course'] | null) => void }
+/** Le plateau suit ce qui est commandé : le plat choisi et la taille de la portion. */
+export function Tray({ menu, dish: choice = 'plat', hunger = 2, tone = choice === 'vege' ? 'vert' : 'bleu', active, onPick }: Props) {
   const clip = useId()
-  const label = meal === 'self' ? `Plateau : ${menu?.dishes.map((d) => d.name).join(', ')}` : meal === 'panier' ? 'Panier repas : sandwich, crudités, fruit et eau' : 'Plateau fast-food : burger, frites, boisson et cookie'
-  const dish = (c: Dish['course']) => menu?.dishes.find((d) => d.course === c)?.name ?? ''
+  const dish = (c: Dish['course']) => (c === 'Plat' ? mainOf(menu, choice).name : menu.dishes.find((d) => d.course === c)?.name ?? '')
+  const label = `Plateau : ${menu.dishes.map((d) => dish(d.course)).join(', ')}`
   const props = (c: Dish['course'], i: number) => ({ i, on: active === c, name: dish(c), onPick: onPick && (() => onPick(active === c ? null : c)) })
-  const r = rand(date + meal)
+  const portion = { transform: `scale(${PORTION[hunger]})` }
+  const r = rand(menu.date)
   return (
-    <svg className={`tray ${meal} ${className}`} viewBox="0 0 440 300" role="img" aria-label={label}>
+    <svg className={`tray ${tone}`} viewBox="0 0 440 300" role="img" aria-label={label}>
       <rect x="6" y="12" width="428" height="286" rx="38" fill="#0b1226" opacity=".22" />
       <rect x="4" y="2" width="432" height="288" rx="38" className="tray-rim" />
       <rect x="15" y="13" width="410" height="266" rx="28" className="tray-well" />
-      {meal === 'self' && menu && (
-        <>
+      <>
           <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".95">
             <path d="M34 160V256M27 122V141Q27 152 34 152T41 141V122M34 122V146" />
           </g>
           <Loose x={64} y={57} i={0}><Glass n={1 + Math.floor(r() * 50)} /></Loose>
           <Loose x={156} y={42} i={1}><g transform="rotate(-6)"><rect x="-35" y="-13" width="70" height="31" rx="15" fill="#1c2747" opacity=".16" /><rect x="-35" y="-16" width="70" height="31" rx="15" fill="#d99a4e" />{[-17, 0, 17].map((x) => <path key={x} d={`M${x - 4} 6L${x + 5}-8`} stroke="#f6d9a5" strokeWidth="5" strokeLinecap="round" />)}</g></Loose>
           <Plate x={162} y={172} r={99} {...props('Plat', 2)}>
-            <g transform="translate(-33 -4)">{find(MAINS, dish("Plat"))}</g>
+            <g className="portion" style={portion}><g key={dish('Plat')} className="swap"><g transform="translate(-33 -4)">{find(MAINS, dish('Plat'))}</g></g></g>
           </Plate>
-          <g transform="translate(162 172)"><g className={`dish side ${active === 'Accompagnement' ? 'on' : ''} ${onPick ? 'can' : ''}`} style={{ '--i': 3 } as React.CSSProperties} onClick={onPick && (() => onPick(active === 'Accompagnement' ? null : 'Accompagnement'))}><title>{dish('Accompagnement')}</title><g transform="translate(41 3)">{find(SIDES, dish('Accompagnement'))}</g></g></g>
+          <g transform="translate(162 172)"><g className={`dish side ${active === 'Accompagnement' ? 'on' : ''} ${onPick ? 'can' : ''}`} style={{ '--i': 3 } as React.CSSProperties} onClick={onPick && (() => onPick(active === 'Accompagnement' ? null : 'Accompagnement'))}><title>{dish('Accompagnement')}</title><g className="portion" style={portion}><g transform="translate(41 3)">{find(SIDES, dish('Accompagnement'))}</g></g></g></g>
           <Plate x={264} y={56} r={33} {...props('Laitage', 4)}>{find(DAIRY, dish('Laitage'))}</Plate>
           <Plate x={360} y={88} r={53} {...props('Entrée', 5)}><clipPath id={clip}><circle r="42.5" /></clipPath><g clipPath={`url(#${clip})`}>{find(STARTERS, dish('Entrée'))}</g></Plate>
           <Plate x={348} y={214} r={49} {...props('Dessert', 6)}>{find(DESSERTS, dish('Dessert'))}</Plate>
         </>
-      )}
-      {meal === 'panier' && (
-        <>
-          <Loose x={222} y={148} i={0}><rect x="-182" y="-106" width="284" height="220" rx="24" fill="#1c2747" opacity=".18" /><rect x="-182" y="-112" width="284" height="220" rx="24" fill="#c99c66" /><rect x="-172" y="-102" width="264" height="200" rx="16" fill="#e6c596" /><path d="M-40-102V98M-40 0H92" stroke="#c99c66" strokeWidth="8" /></Loose>
-          <Loose x={116} y={146} i={1}>{[-1, 1].map((s) => <g key={s} transform={`translate(${s * 4} ${s * 44}) rotate(${s > 0 ? 180 : 0})`}><path d="M-54 34L54 34L54-36Z" fill="#c98b45" stroke="#c98b45" strokeWidth="11" strokeLinejoin="round" /><path d="M-40 29L49 29L49-28Z" fill="#fbe9c6" /><path d="M-45 38q7 9 14 0t14 0 14 0 14 0 14 0 14 0 14 0" fill="none" stroke="#6fb84f" strokeWidth="8" strokeLinecap="round" /><path d="M-40 34H50" stroke="#dc4d3a" strokeWidth="5" strokeLinecap="round" /></g>)}</Loose>
-          <Loose x={252} y={94} i={2}>{Array.from({ length: 6 }, (_, k) => <rect key={k} x={-52 + k * 11} y={-32 + (k % 2) * 5} width="8.5" height="58" rx="4" fill={k % 2 ? '#f7a24a' : '#f28a2e'} />)}{[[34, -20], [42, 2], [30, 20]].map(([x, y]) => <g key={y} transform={`translate(${x} ${y})`}><circle r="14" fill="#dff0b8" stroke="#4b9440" strokeWidth="3" /><circle r="6" fill="#c9e59a" /></g>)}</Loose>
-          <Loose x={250} y={200} i={3}><g transform="scale(1.35)">{fruit('#da3b36', '#f59287')}</g></Loose>
-          <Loose x={374} y={146} i={4}><rect x="-27" y="-84" width="54" height="186" rx="22" fill="#1c2747" opacity=".16" /><rect x="-27" y="-88" width="54" height="184" rx="22" fill="#cfe8f8" /><rect x="-13" y="-112" width="26" height="30" rx="6" fill="#4f8fd6" /><rect x="-27" y="-30" width="54" height="66" fill="#4f8fd6" /><path d="M-14 6q7-10 14 0t14 0" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /><path d="M-15-66V-44M-15 50V72" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></Loose>
-        </>
-      )}
-      {meal === 'fastfood' && (
-        <>
-          <rect x="44" y="28" width="352" height="236" rx="6" fill="#fff8ea" transform="rotate(-2 220 146)" />
-          <Loose x={138} y={150} i={1}><circle cy="7" r="78" fill="#1c2747" opacity=".14" /><g>{Array.from({ length: 16 }, (_, k) => <circle key={k} cx={f(Math.cos(k * 0.3927) * 66)} cy={f(Math.sin(k * 0.3927) * 66)} r="15" fill={k % 2 ? '#7cc45e' : '#5fae4b'} />)}</g><circle r="69" fill="#c97a2c" /><circle r="66" cy="-2" fill="#e39a43" /><path d="M-44-22A50 50 0 0 1-12-47" fill="none" stroke="#f6c783" strokeWidth="9" strokeLinecap="round" />{scatter(rand('sésame'), 24, 47, 45).map((p, k) => <ellipse key={k} cx={p.x + 3} cy={p.y + 2} rx="4.2" ry="2.6" fill="#fdeecb" transform={`rotate(${p.a} ${p.x + 3} ${p.y + 2})`} />)}</Loose>
-          <Loose x={282} y={184} i={2}><g transform="rotate(8)">{Array.from({ length: 9 }, (_, k) => <rect key={k} x={-42 + k * 9.4} y={-64 + ((k * 7) % 5) * 5} width="8.6" height="78" rx="2.5" fill={k % 2 ? '#f9cf55' : '#f2bd38'} transform={`rotate(${(k - 4) * 2.4} ${-38 + k * 9.4} 20)`} />)}<path d="M-48-18Q0 4 48-18L38 58Q37 64 31 64H-31Q-37 64-38 58Z" fill="#d8402f" /><path d="M-19 24a19 13 0 0 0 38 0" fill="none" stroke="#ffd9cf" strokeWidth="6" strokeLinecap="round" /></g></Loose>
-          <Loose x={358} y={76} i={3}><circle cy="5" r="39" fill="#1c2747" opacity=".15" /><circle r="39" fill="#fff" stroke="#d9dee8" strokeWidth="4" /><circle r="27" fill="#eef1f6" /><path d="M2 2L30-34" stroke="#d8402f" strokeWidth="8" strokeLinecap="round" /></Loose>
-          <Loose x={366} y={222} i={4}><circle cy="4" r="30" fill="#1c2747" opacity=".14" /><circle r="30" fill="#d29a55" />{scatter(rand('cookie'), 9, 22, 22).map((p, k) => <circle key={k} cx={p.x} cy={p.y} r="4" fill="#5b3420" />)}</Loose>
-        </>
-      )}
     </svg>
   )
 }

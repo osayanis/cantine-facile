@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addMonths, isDate, isEditable, isServed, mondayOf, monthDays, nextServed, parisNow } from '../shared/rules.ts'
+import { addMonths, isDate, isEditable, isServed, mondayOf, monthDays, parisNow, servedBetween } from '../shared/rules.ts'
 
 test('jours servis : ni mercredi, ni week-end, ni vacances, ni férié', () => {
   assert.ok(isServed('2026-12-18'))
@@ -9,7 +9,7 @@ test('jours servis : ni mercredi, ni week-end, ni vacances, ni férié', () => {
   assert.ok(!isServed('2026-12-21'))
   assert.ok(!isServed('2027-03-29'))
   assert.ok(isServed('2027-01-04'))
-  assert.equal(nextServed('2026-12-19'), '2027-01-04')
+  assert.deepEqual(servedBetween('2026-12-17', '2027-01-05'), ['2026-12-17', '2026-12-18', '2027-01-04', '2027-01-05'])
 })
 test('limite : la veille à 18 h', () => {
   assert.ok(isEditable('2027-01-04', { date: '2027-01-03', hour: 17 }))

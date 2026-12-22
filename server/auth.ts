@@ -20,27 +20,25 @@ function verify(password: string, stored: string) {
  * Pour EcoleDirecte, remplacer cette fonction par le connecteur fourni à l'école.
  */
 export function checkCredentials(db: DB, login: string, password: string): number | null {
-  const row = db.prepare('SELECT id, password FROM parents WHERE login = ?').get(login.trim())
+  const row = db.prepare('SELECT id, password FROM users WHERE login = ?').get(login.trim())
   // On calcule toujours un hachage : le temps de réponse ne révèle pas si le compte existe.
   const ok = verify(password, row ? String(row.password) : DUMMY)
   return row && ok ? Number(row.id) : null
 }
 
-type Table = 'sessions' | 'devices'
 export const SESSION_DAYS = 30
-export const DEVICE_DAYS = 180
 
-export function issue(db: DB, table: Table, parentId: number, days: number): string {
+export function issue(db: DB, userId: number): string {
   const token = randomBytes(32).toString('base64url')
-  db.prepare(`DELETE FROM ${table} WHERE expires < ?`).run(Date.now())
-  db.prepare(`INSERT INTO ${table} (token, parent_id, expires) VALUES (?, ?, ?)`).run(digest(token), parentId, Date.now() + days * DAY)
+  db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now())
+  db.prepare('INSERT INTO sessions (token, user_id, expires) VALUES (?, ?, ?)').run(digest(token), userId, Date.now() + SESSION_DAYS * DAY)
   return token
 }
-export function lookup(db: DB, table: Table, token?: string): number | null {
+export function lookup(db: DB, token?: string): { id: number; role: 'famille' | 'cuisine' } | null {
   if (!token) return null
-  const row = db.prepare(`SELECT parent_id FROM ${table} WHERE token = ? AND expires > ?`).get(digest(token), Date.now())
-  return row ? Number(row.parent_id) : null
+  const row = db.prepare('SELECT u.id, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires > ?').get(digest(token), Date.now())
+  return row ? { id: Number(row.id), role: row.role as 'famille' | 'cuisine' } : null
 }
-export function revoke(db: DB, table: Table, token?: string) {
-  if (token) db.prepare(`DELETE FROM ${table} WHERE token = ?`).run(digest(token))
+export function revoke(db: DB, token?: string) {
+  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(digest(token))
 }

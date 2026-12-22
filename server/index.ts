@@ -1,9 +1,8 @@
-import { join } from 'node:path'
-import { openDb } from './db.ts'
+import { DB_FILE, openDb } from './db.ts'
 import { seed } from './seed.ts'
 import { createApp } from './app.ts'
 
-const db = openDb(process.env.DB_PATH ?? join(import.meta.dirname, '../data/cantine.db'))
+const db = openDb(DB_FILE)
 seed(db)
 const port = Number(process.env.PORT ?? 3010)
 // Local par défaut : rien n'est exposé sur le réseau sans le demander.
