@@ -10,6 +10,9 @@ export class ApiError extends Error {
   constructor(message: string, status: number) { super(message); this.status = status }
 }
 
+/** Vrai si les dernières données viennent du cache du téléphone. */
+export let fromCache = false
+
 export async function api<T = State>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   let res: Response
   try {
@@ -17,6 +20,7 @@ export async function api<T = State>(path: string, body?: unknown, method = body
   } catch {
     throw new ApiError('Pas de connexion. Vérifiez votre réseau puis réessayez.', 0)
   }
+  if (path === '/state') fromCache = res.headers.has('X-Hors-Ligne')
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(data?.error ?? 'Le serveur ne répond pas. Réessayez dans un instant.', res.status)
   return data
@@ -49,6 +53,8 @@ interface Store {
   /** Envoie une requête et met à jour l'état. Lève une erreur affichable. */
   send: (path: string, body: unknown, method?: string) => Promise<State>
   submit: () => Promise<void>
+  /** Vrai juste après une validation, le temps de l'animation. */
+  justSaved: boolean
   toast: Toast | null
   notify: (text: string, undo?: () => void) => void
   dismiss: () => void
@@ -73,6 +79,13 @@ export function StoreProvider({ initial, onLogout, children }: { initial: State;
   const [childId, setChildId] = useState(initial.children[0].id)
   const [drafts, setDrafts] = useState(() => loadDrafts(initial))
   const [toast, setToast] = useState<Toast | null>(null)
+  const [justSaved, setJustSaved] = useState(false)
+
+  useEffect(() => {
+    if (!justSaved) return
+    const t = setTimeout(() => setJustSaved(false), 1300)
+    return () => clearTimeout(t)
+  }, [justSaved])
 
   useEffect(() => localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)), [drafts])
   useEffect(() => {
@@ -87,7 +100,8 @@ export function StoreProvider({ initial, onLogout, children }: { initial: State;
       if (document.visibilityState === 'visible') api('/state').then(setState).catch((e) => { if (e.status === 401) onLogout() })
     }
     document.addEventListener('visibilitychange', refresh)
-    return () => document.removeEventListener('visibilitychange', refresh)
+    addEventListener('online', refresh)
+    return () => { document.removeEventListener('visibilitychange', refresh); removeEventListener('online', refresh) }
   }, [onLogout])
 
   const index = useMemo(() => new Map(state.bookings.map((b) => [keyOf(b.childId, b.date), b])), [state.bookings])
@@ -135,6 +149,8 @@ export function StoreProvider({ initial, onLogout, children }: { initial: State;
     const inverse: Change[] = review.flatMap((r) => r.lines.map((l) => ({ childId: r.child.id, date: l.date, meal: l.before })))
     await send('/bookings', { changes })
     setDrafts({})
+    setJustSaved(true)
+    navigator.vibrate?.([12, 40, 18])
     notify(changes.length === 1 ? 'Votre modification est enregistrée.' : `Vos ${changes.length} modifications sont enregistrées.`, () => {
       send('/bookings', { changes: inverse }).then(() => notify('Tout est revenu comme avant.')).catch((e) => notify(e.message))
     })
@@ -151,7 +167,7 @@ export function StoreProvider({ initial, onLogout, children }: { initial: State;
   const value: Store = {
     state, childId, setChildId, child: state.children.find((c) => c.id === childId)!, booked, draft, planned, setDays,
     clearDrafts: () => setDrafts({}), review, count: review.reduce((s, r) => s + r.lines.length, 0), total: review.reduce((s, r) => s + r.delta, 0),
-    send, submit, toast, notify, dismiss: () => setToast(null), logout,
+    send, submit, justSaved, toast, notify, dismiss: () => setToast(null), logout,
   }
   return <Ctx value={value}>{children}</Ctx>
 }

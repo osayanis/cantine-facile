@@ -1,8 +1,11 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
+import { Tray } from '../components/Tray.tsx'
 import { Fault, Logo, useAction } from '../components/ui.tsx'
 import { cap, monthName, of } from '../format.ts'
 import { api } from '../store.tsx'
+import type { Menu } from '../../shared/types.ts'
+import type { ReactNode } from 'react'
 
 type Step = { step: 'done' } | { step: 'question'; ticket: string; child: string }
 const MONTHS = Array.from({ length: 12 }, (_, i) => cap(monthName(`2026-${String(i + 1).padStart(2, '0')}-01`)))
@@ -16,7 +19,7 @@ export function Login({ onDone }: { onDone: () => void }) {
   const { busy, error, run, setError } = useAction()
 
   if (ask) return (
-    <main className="login">
+    <Frame>
       <Logo />
       <h1>Quel est le mois de naissance {of(ask.child)} ?</h1>
       <p className="muted">Une seule vérification pour confirmer que c'est bien vous.</p>
@@ -32,11 +35,11 @@ export function Login({ onDone }: { onDone: () => void }) {
       <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Ne plus me le demander sur cet appareil</label>
       <button className="btn quiet" onClick={() => { setAsk(null); setError('') }}>Changer de compte</button>
       <p className="demo">Compte de démonstration : Noé est né en mai.</p>
-    </main>
+    </Frame>
   )
 
   return (
-    <main className="login">
+    <Frame>
       <Logo />
       <h1>Les repas de la semaine, réservés en quelques secondes.</h1>
       <form onSubmit={(e) => {
@@ -61,6 +64,17 @@ export function Login({ onDone }: { onDone: () => void }) {
         <p>Version de démonstration : n'entrez pas vos vrais identifiants EcoleDirecte.</p>
         <button className="btn" onClick={() => { setLogin('demo'); setPassword('cantine') }}>Remplir avec le compte de démonstration</button>
       </div>
-    </main>
+    </Frame>
   )
 }
+
+const SAMPLE: Menu = { date: '', dishes: [
+  { course: 'Entrée', name: 'Carottes râpées', allergens: [] }, { course: 'Plat', name: 'Pizza aux légumes grillés', allergens: [] },
+  { course: 'Accompagnement', name: 'Salade verte', allergens: [] }, { course: 'Laitage', name: 'Yaourt nature', allergens: [] }, { course: 'Dessert', name: 'Kiwi', allergens: [] },
+] }
+const Frame = ({ children }: { children: ReactNode }) => (
+  <div className="gate">
+    <div className="gate-art" aria-hidden><Tray meal="panier" date="a" /><Tray menu={SAMPLE} date="b" /><Tray meal="fastfood" date="c" /></div>
+    <main className="login">{children}</main>
+  </div>
+)

@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Download, FileText, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { MEALS, TOPUP_MAX, TOPUP_MIN, mealById, type MealId } from '../../shared/config.ts'
+import { Money } from '../components/Money.tsx'
 import { ChildTabs, Fault, MealIcon, useAction } from '../components/ui.tsx'
 import { cap, dayShort, euro, monthYear, of } from '../format.ts'
 import { link } from '../router.ts'
@@ -18,9 +19,9 @@ export function Wallet() {
       <div className="wallet-cols">
         <div className="stack" key={child.id}>
           <dl className="balance">
-            <div><dt>Porte-monnaie</dt><dd className="num">{euro(child.wallet)}</dd></div>
+            <div><dt>Porte-monnaie</dt><dd><Money cents={child.wallet} /></dd></div>
             <div><dt>Réservations à venir</dt><dd className="num">{euro(-child.reserved)}</dd></div>
-            <div className={`sum ${available < child.alertAt ? 'low' : ''}`}><dt>Solde disponible</dt><dd className="num">{euro(available)}</dd></div>
+            <div className={`sum ${available < child.alertAt ? 'low' : ''}`}><dt>Solde disponible</dt><dd><Money cents={available} /></dd></div>
           </dl>
           <TopUp />
           <Transfer />

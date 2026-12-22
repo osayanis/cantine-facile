@@ -2,14 +2,17 @@ import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { SERVED_WEEKDAYS, YEAR, mealById } from '../../shared/config.ts'
 import { addDays, closureOn, isEditable, isServed, mondayOf, nextServed } from '../../shared/rules.ts'
-import { DishLine } from '../components/DayMenu.tsx'
-import { cap, dayMonth, weekLabel, weekdayName } from '../format.ts'
+import { Dishes } from '../components/DayMenu.tsx'
+import { DaySheet } from '../components/DaySheet.tsx'
+import { Tray } from '../components/Tray.tsx'
+import { cap, dayLong, dayMonth, weekLabel, weekdayName } from '../format.ts'
 import { useStore } from '../store.tsx'
 
 export function Menus() {
   const { state, planned, draft, setDays } = useStore()
   const current = mondayOf(nextServed(state.now.date) ?? YEAR.to)
   const [week, setWeek] = useState(current)
+  const [day, setDay] = useState<string | null>(null)
   const days = SERVED_WEEKDAYS.map((d) => addDays(week, d - 1))
   const closed = days.every((d) => !isServed(d))
 
@@ -32,7 +35,7 @@ export function Menus() {
             return (
               <article key={d} className={d === state.now.date ? 'is-today' : ''}>
                 <h2>{cap(weekdayName(d))}<small>{dayMonth(d)}</small></h2>
-                {menu ? <ul className="dishes">{menu.dishes.map((x) => <DishLine key={x.course} dish={x} />)}</ul> : <p className="muted">{closureOn(d)?.label ?? 'Fermé'}</p>}
+                {menu ? <><button className="tray-btn" aria-label={`Voir ${dayLong(d)}`} onClick={() => setDay(d)}><Tray menu={menu} date={d} /></button><Dishes menu={menu} /></> : <p className="muted">{closureOn(d)?.label ?? 'Fermé'}</p>}
                 {menu && (
                   <div className="menu-kids">
                     {state.children.map((c) => {
@@ -54,6 +57,7 @@ export function Menus() {
           })}
         </div>
       )}
+      <DaySheet date={day} onClose={() => setDay(null)} />
       <p className="muted fine">Menus d'exemple servis au self. Les alertes suivent les allergènes cochés dans les réglages ; en cas d'allergie, la cuisine reste la référence.</p>
     </div>
   )

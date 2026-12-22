@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { TOPUP_MIN, mealById } from '../../shared/config.ts'
 import { dayShort, euro, of, plural } from '../format.ts'
 import { useStore } from '../store.tsx'
+import { Money } from './Money.tsx'
 import { Fault, MealIcon, useAction } from './ui.tsx'
 
 export function Review({ onDone }: { onDone?: () => void }) {
@@ -11,7 +12,7 @@ export function Review({ onDone }: { onDone?: () => void }) {
   if (!count) return (
     <div className="review empty">
       <h2>Vos modifications</h2>
-      <p>Touchez un jour du calendrier pour ajouter un repas. Touchez-le encore pour l'enlever. Rien n'est enregistré avant votre validation.</p>
+      <p>Touchez un jour pour ajouter un repas, encore une fois pour l'enlever. Glissez sur plusieurs jours pour les remplir d'un trait. Rien n'est enregistré avant votre validation.</p>
     </div>
   )
 
@@ -44,7 +45,7 @@ export function Review({ onDone }: { onDone?: () => void }) {
         ))}
       </div>
       <div className="review-foot">
-        <p className="total"><span>{total < 0 ? 'Montant libéré' : 'Total'}</span><span className="num">{euro(Math.abs(total))}</span></p>
+        <p className="total"><span>{total < 0 ? 'Montant libéré' : 'Total'}</span><Money cents={Math.abs(total)} /></p>
         {error && <Fault text={error} />}
         {topups.length > 0 ? (
           <>

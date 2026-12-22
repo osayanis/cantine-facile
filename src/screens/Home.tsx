@@ -2,7 +2,12 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { DEADLINE_HOUR, MEALS, SERVED_WEEKDAYS, YEAR, mealById, type MealId } from '../../shared/config.ts'
 import { addDays, closureOn, daysBetween, isEditable, isServed, mondayOf, nextServed, patternFor } from '../../shared/rules.ts'
+import { Dishes } from '../components/DayMenu.tsx'
+import { DaySheet } from '../components/DaySheet.tsx'
+import { Money } from '../components/Money.tsx'
+import { Tray } from '../components/Tray.tsx'
 import { MealIcon } from '../components/ui.tsx'
+import type { Dish } from '../../shared/types.ts'
 import { cap, dayLong, dayMonth, euro, plural, weekLabel, weekdayShort } from '../format.ts'
 import { go, link } from '../router.ts'
 import { useStore } from '../store.tsx'
@@ -16,11 +21,11 @@ export function Home() {
   const { date: today } = state.now
   const start = nextServed(today)
   const [week, setWeek] = useState(mondayOf(start ?? today))
+  const [day, setDay] = useState<string | null>(null)
 
   const nextDate = state.bookings.find((b) => b.date >= today)?.date
   const next = state.bookings.filter((b) => b.date === nextDate)
   const closed = closureOn(today)
-  const menu = next.some((b) => b.meal === 'self') ? state.menus.find((m) => m.date === nextDate) : undefined
   // Une phrase par type de repas : « Noé et Léa mangent au self. »
   const phrases = MEALS.flatMap((m) => {
     const names = next.filter((b) => b.meal === m.id).map((b) => state.children.find((c) => c.id === b.childId)!.name)
@@ -31,21 +36,16 @@ export function Home() {
 
   return (
     <div className="page home">
-      <section className="next">
-        {nextDate ? (
-          <>
-            <h1>{cap(dayLong(nextDate))}, {list(phrases)}.</h1>
-            <p>{inDays(daysBetween(today, nextDate))}{closed?.label.startsWith('Vacances') ? `, après les ${closed.label.replace('V', 'v')}` : ''}</p>
-            {menu && <ul>{menu.dishes.map((d) => <li key={d.course}>{d.name}</li>)}</ul>}
-          </>
-        ) : (
-          <>
+      {nextDate ? <NextMeal date={nextDate} title={`${cap(dayLong(nextDate))}, ${list(phrases)}.`} when={`${inDays(daysBetween(today, nextDate))}${closed?.label.startsWith('Vacances') ? `, après les ${closed.label.replace('V', 'v')}` : ''}`} /> : (
+        <section className="next">
+          <div className="next-text">
             <h1>Aucun repas réservé pour l'instant.</h1>
-            <p>{start ? `La cantine ouvre ${dayLong(start)}.` : `L'année ${YEAR.label} est terminée.`}</p>
+            <p>{start ? `Prochain service : ${dayLong(start)}.` : `L'année ${YEAR.label} est terminée.`}</p>
             {start && <a className="btn" {...link('/reserver')}>Réserver des repas</a>}
-          </>
-        )}
-      </section>
+          </div>
+          {start && <Tray menu={state.menus.find((m) => m.date === start)} date={start} />}
+        </section>
+      )}
 
       <section>
         <header className="row-head">
@@ -72,7 +72,7 @@ export function Home() {
                     return (
                       <button key={d} className={`slot ${meal ?? ''} ${pending ? 'pending' : ''} ${can ? '' : 'locked'}`} disabled={!isServed(d)}
                         aria-label={`${c.name}, ${dayLong(d)} : ${text}${pending ? ', à valider' : ''}`}
-                        onClick={() => { setChildId(c.id); sessionStorage.setItem('cf-day', d); go('/reserver') }}>
+                        onClick={() => { setChildId(c.id); setDay(d) }}>
                         <span className="slot-day">{weekdayShort(d)} {Number(d.slice(8))}</span>
                         {meal ? <MealIcon meal={meal} size={20} /> : can ? <Plus size={18} aria-hidden /> : <span className="dash" />}
                         <span className="slot-text">{text}</span>
@@ -104,7 +104,7 @@ export function Home() {
                   <b>{c.name}</b>
                   <small>{available < c.alertAt ? 'Solde bas, ' : ''}{available >= MEALS[0].price ? `de quoi réserver ${plural(Math.floor(available / MEALS[0].price), 'repas', 'repas')}` : 'pas assez pour un repas'}{last && booked(c.id, last.date) ? `, réservé jusqu'au ${dayMonth(last.date)}` : ''}</small>
                 </span>
-                <span className={`amount num ${available < c.alertAt ? 'low' : ''}`}>{euro(available)}</span>
+                <Money cents={available} className={`amount ${available < c.alertAt ? 'low' : ''}`} />
                 <button className="btn small" onClick={() => { setChildId(c.id); go('/porte-monnaie') }} aria-label={`Recharger le porte-monnaie de ${c.name}`}>Recharger</button>
               </li>
             )
@@ -112,6 +112,32 @@ export function Home() {
         </ul>
       </section>
       <p className="muted fine">Vous pouvez réserver ou annuler jusqu'à la veille, {DEADLINE_HOUR}{'\u00a0'}h.</p>
+      <DaySheet date={day} onClose={() => setDay(null)} />
     </div>
+  )
+}
+
+function NextMeal({ date, title, when }: { date: string; title: string; when: string }) {
+  const { state, booked } = useStore()
+  const kids = state.children.flatMap((c) => { const meal = booked(c.id, date); return meal ? [{ ...c, meal }] : [] })
+  const kinds = [...new Set(kids.map((k) => k.meal))]
+  const [chosen, setChosen] = useState<MealId | null>(null)
+  const [dish, setDish] = useState<Dish['course'] | null>(null)
+  const meal = chosen && kinds.includes(chosen) ? chosen : kinds[0]
+  const menu = state.menus.find((m) => m.date === date)
+  const picked = menu?.dishes.find((d) => d.course === dish)
+  return (
+    <section className="next">
+      <div className="next-text">
+        <h1>{title}</h1>
+        <p>{when}</p>
+        {kinds.length > 1 && (
+          <div className="next-kinds">{kinds.map((k) => <button key={k} aria-pressed={k === meal} onClick={() => setChosen(k)}><MealIcon meal={k} />{kids.filter((c) => c.meal === k).map((c) => c.name).join(' et ')}</button>)}</div>
+        )}
+        {meal === 'self' && menu ? <Dishes menu={menu} active={dish} onPick={setDish} /> : <p>{mealById(meal)!.about}</p>}
+      </div>
+      <Tray key={meal} meal={meal} menu={menu} date={date} active={dish} onPick={setDish} />
+      {meal === 'self' && menu && <p className="next-line" aria-live="polite">{picked ? `${picked.name}. ${picked.allergens.length ? `Contient : ${picked.allergens.join(', ')}.` : 'Aucun allergène déclaré.'}` : menu.dishes.map((d, i) => (i ? d.name.charAt(0).toLowerCase() + d.name.slice(1) : d.name)).join(', ')}</p>}
+    </section>
   )
 }

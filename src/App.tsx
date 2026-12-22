@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { State } from '../shared/types.ts'
 import { Review } from './components/Review.tsx'
 import { Logo, Sheet } from './components/ui.tsx'
-import { euro, plural } from './format.ts'
+import { Money } from './components/Money.tsx'
+import { plural } from './format.ts'
 import { link, usePath } from './router.ts'
 import { Book } from './screens/Book.tsx'
 import { Home } from './screens/Home.tsx'
@@ -12,7 +13,7 @@ import { Menus } from './screens/Menus.tsx'
 import { Recap } from './screens/Recap.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { Wallet } from './screens/Wallet.tsx'
-import { ApiError, StoreProvider, api, useStore } from './store.tsx'
+import { ApiError, StoreProvider, api, fromCache, useStore } from './store.tsx'
 
 const NAV = [
   { path: '/', label: 'Accueil', Icon: House },
@@ -77,12 +78,12 @@ function Shell() {
         <div className="who"><span>{state.parent}</span><button className="icon-btn" onClick={logout} aria-label="Se déconnecter"><LogOut size={18} /></button></div>
       </nav>
       <main id="contenu" tabIndex={-1}>
-        {!online && <p className="offline" role="status">Hors connexion. Vous voyez les dernières données reçues.</p>}
+        {(!online || fromCache) && <p className="offline" role="status">Hors connexion. Vous voyez les dernières données reçues.</p>}
         <View />
       </main>
       {count > 0 && (
         <button className="draft-bar" onClick={() => setOpen(true)}>
-          <span><b>{plural(count, 'modification')} à valider</b><small>{total < 0 ? `${euro(-total)} libérés` : euro(total)}</small></span>
+          <span><b>{plural(count, 'modification')} à valider</b><small><Money cents={Math.abs(total)} />{total < 0 ? ' libérés' : ''}</small></span>
           <span className="draft-go">Vérifier</span>
         </button>
       )}

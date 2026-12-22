@@ -18,6 +18,7 @@ Autres commandes : `npm test` (règles et argent), `npm run check` (types), `npm
 - `shared/config.ts` : **tout ce qui dépend de l'école** (prix, jours servis, heure limite, vacances, types de repas). À relire chaque année.
 - `shared/rules.ts` : dates et règles de réservation, utilisées par le serveur et par l'interface.
 - `server/` : API Express et base SQLite (`data/cantine.db`). Le serveur revérifie toutes les règles.
+- `src/components/Tray.tsx` : le plateau dessiné. Il reconnaît les plats à leur nom (« carotte », « colin », « kiwi »…) ; un plat inconnu reçoit un dessin neutre, à compléter dans les listes en tête de fichier.
 - `src/` : interface React, installable sur téléphone et consultable hors connexion.
 
 ## Règles

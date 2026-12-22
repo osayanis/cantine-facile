@@ -35,7 +35,7 @@ export function Settings() {
           {DAYS.map(([d, label]) => (
             <fieldset key={d}>
               <legend>{label}</legend>
-              <div className="opts">
+              <div className="opts four">
                 {MEALS.map((m) => (
                   <label key={m.id} className={`opt ${m.id} ${child.pattern[d] === m.id ? 'on' : ''}`}>
                     <input type="radio" name={`p${d}`} checked={child.pattern[d] === m.id} onChange={() => setDay(d, m.id)} />
