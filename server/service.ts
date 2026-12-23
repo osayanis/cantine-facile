@@ -1,4 +1,4 @@
-import { ALLERGENS, DEADLINE_HOUR, DIETS, HUNGERS, PRICE, SERVED_WEEKDAYS, VOTE_DAYS, YEAR, type DishId, type Hunger } from '../shared/config.ts'
+import { ALLERGENS, DEADLINE_HOUR, DIETS, HUNGERS, PRICE, SCHOOL, SERVED_WEEKDAYS, VOTE_DAYS, YEAR, type DishId, type Hunger } from '../shared/config.ts'
 import { addDays, autoDish, isCancellable, isDate, isEditable, isServed, mainOf, parisNow, servedBetween, servedDishes, weekday } from '../shared/rules.ts'
 import type { Bill, Child, Choice, Dish, FamilyState, KitchenState, Menu, Plan, Poll, Rating, State, Tag, Taste } from '../shared/types.ts'
 import { transaction, type DB } from './db.ts'
@@ -279,7 +279,7 @@ export function toIcs(state: FamilyState): string {
     const day = p.date.replaceAll('-', '')
     return ['BEGIN:VEVENT', `UID:${p.childId}-${p.date}@cantine-facile`, `DTSTAMP:${stamp}`,
       `DTSTART;TZID=Europe/Paris:${day}T120000`, `DTEND;TZID=Europe/Paris:${day}T130000`,
-      `SUMMARY:${esc(`Cantine ${name.get(p.childId)}`)}`, `DESCRIPTION:${esc(servedDishes(menus.get(p.date)!, p.dish).map((d) => d.name).join('\n'))}`, 'END:VEVENT']
+      `SUMMARY:${esc(`Cantine ${name.get(p.childId)}`)}`, `LOCATION:${esc(`${SCHOOL.name}, ${SCHOOL.address}`)}`, `DESCRIPTION:${esc(servedDishes(menus.get(p.date)!, p.dish).map((d) => d.name).join('\n'))}`, 'END:VEVENT']
   })
   // La norme limite une ligne à 75 octets : on replie les longues.
   const fold = (line: string) => {

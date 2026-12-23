@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { YEAR } from '../../shared/config.ts'
+import { SCHOOL, YEAR } from '../../shared/config.ts'
 import { cap, dayMonth, euro, monthYear, of, plural } from '../format.ts'
 import { link } from '../router.ts'
 import { useFamily } from '../store.tsx'
@@ -15,7 +15,7 @@ export function Recap() {
         <button className="btn small" onClick={() => print()}><Printer size={16} aria-hidden />Imprimer ou enregistrer en PDF</button>
       </div>
       <h1>Repas de l'année {YEAR.label}</h1>
-      <p className="muted">Arrêté au {dayMonth(state.now.date)} {state.now.date.slice(0, 4)}. Ce récapitulatif n'est pas une attestation de l'établissement.</p>
+      <p className="muted">{SCHOOL.full}, {SCHOOL.city}. Arrêté au {dayMonth(state.now.date)} {state.now.date.slice(0, 4)}. Ce récapitulatif n'est pas une attestation de l'établissement.</p>
       {state.children.map((c) => {
         const mine = bills.flatMap((b) => b.lines.filter((l) => l.childId === c.id).map((l) => ({ ...l, month: b.month })))
         return (

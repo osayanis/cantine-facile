@@ -9,6 +9,9 @@ test('jours servis : ni mercredi, ni week-end, ni vacances, ni férié', () => {
   assert.ok(!isServed('2026-12-21'))
   assert.ok(!isServed('2027-03-29'))
   assert.ok(isServed('2027-01-04'))
+  // Zone C : l'académie de Montpellier part une semaine avant la zone A.
+  assert.ok(isServed('2027-02-05') && !isServed('2027-02-08') && isServed('2027-02-22'))
+  assert.ok(isServed('2027-04-02') && !isServed('2027-04-05') && isServed('2027-04-19'))
   assert.deepEqual(servedBetween('2026-12-17', '2027-01-05'), ['2026-12-17', '2026-12-18', '2027-01-04', '2027-01-05'])
 })
 test('limite : la veille à 18 h', () => {

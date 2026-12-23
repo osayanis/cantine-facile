@@ -1,5 +1,7 @@
 // Tout ce qui dépend de l'établissement est ici. À relire chaque année.
 
+export const SCHOOL = { name: 'Pic La Salle', full: 'École et collège Pic La Salle', city: 'Béziers', address: '5 place Saint-Aphrodise, Béziers' }
+
 /** Prix d'un repas, en centimes. Exemple : à remplacer par le tarif de l'école. */
 export const PRICE = 420
 
@@ -20,7 +22,7 @@ export const DIETS: { id: Diet; label: string }[] = [
   { id: 'vege', label: 'Végétarien' },
 ]
 
-export const GRADES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e']
+export const GRADES = ['PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e']
 
 /** Jours servis, 1 = lundi. Pas de cantine le mercredi. */
 export const SERVED_WEEKDAYS = [1, 2, 4, 5]
@@ -36,14 +38,14 @@ export interface Closure { from: string; to: string; label: string }
 
 export const YEAR = { from: '2026-09-01', to: '2027-07-02', label: '2026-2027' }
 
-/** Vacances zone A (data.education.gouv.fr) et jours fériés, bornes incluses. */
+/** Vacances de l'académie de Montpellier, zone C (data.education.gouv.fr) et jours fériés, bornes incluses. */
 export const CLOSURES: Closure[] = [
   { from: '2026-10-17', to: '2026-11-01', label: 'Vacances de la Toussaint' },
   { from: '2026-11-11', to: '2026-11-11', label: 'Armistice' },
   { from: '2026-12-19', to: '2027-01-03', label: 'Vacances de Noël' },
-  { from: '2027-02-13', to: '2027-02-28', label: "Vacances d'hiver" },
+  { from: '2027-02-06', to: '2027-02-21', label: "Vacances d'hiver" },
   { from: '2027-03-29', to: '2027-03-29', label: 'Lundi de Pâques' },
-  { from: '2027-04-10', to: '2027-04-25', label: 'Vacances de printemps' },
+  { from: '2027-04-03', to: '2027-04-18', label: 'Vacances de printemps' },
   { from: '2027-05-06', to: '2027-05-07', label: "Pont de l'Ascension" },
   { from: '2027-05-17', to: '2027-05-17', label: 'Lundi de Pentecôte' },
 ]

@@ -1,6 +1,7 @@
 import { Frown, Meh, Smile } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Score } from '../../shared/types.ts'
+import { SCHOOL } from '../../shared/config.ts'
 import { useFamily } from '../store.tsx'
 
 export const SCORES: { score: Score; label: string; Icon: typeof Smile }[] = [
@@ -15,7 +16,7 @@ export function Avatar({ id, size = 36 }: { id: number; size?: number }) {
 }
 
 export function Logo() {
-  return <span className="logo"><img src="/icon.svg" alt="" width="36" height="36" />CantineFacile</span>
+  return <span className="logo"><img src="/icon.svg" alt="" width="36" height="36" /><span>CantineFacile<small>{SCHOOL.name}, {SCHOOL.city}</small></span></span>
 }
 
 export function ChildTabs() {

@@ -6,7 +6,7 @@ import { addDays, addMonths, mainOf, parisNow, servedBetween } from '../shared/r
 import { sampleMenus } from './menus.ts'
 import { openPoll, settle } from './service.ts'
 
-/** Toute l'école est fictive. L'historique est calculé par rapport à la date du jour. */
+/** Les élèves, les menus et les avis sont fictifs. L'historique est calculé par rapport à la date du jour. */
 const NAMES = `Adam Alice Ambre Anna Arthur Axel Basile Camille Chloé Clara Côme Diego Elena Eliott Élise Emma Enzo Eva Gabin Gabriel Hugo Inaya Inès Iris Ismaël Jade Jeanne Jules Kenza Léon Lina Lou Louis Louise Lucas Maël Malo Manon Marius Mila Milo Mina Naël Nina Nino Noor Olivia Oscar Paul Rose Sacha Salomé Samuel Sofia Théo Tom Valentin Victor Yasmine Zoé`.split(' ')
 /** Ce que les enfants pensent des plats, pour que le classement ait du sens. */
 const LIKED: [RegExp, number][] = [[/pizza/i, 0.93], [/lasagne/i, 0.86], [/poulet/i, 0.84], [/couscous/i, 0.74], [/saucisse/i, 0.72], [/parmentier/i, 0.7], [/quiche/i, 0.6], [/omelette/i, 0.55], [/falafel/i, 0.5], [/chili/i, 0.48], [/rôti/i, 0.46], [/colin|saumon/i, 0.36], [/brandade/i, 0.26], [/blanquette/i, 0.3], [/dahl/i, 0.34]]

@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Printer } from 'lucide-react'
 import { useState } from 'react'
-import { DEADLINE_HOUR, DIETS, GRADES, HUNGERS } from '../../../shared/config.ts'
+import { DEADLINE_HOUR, DIETS, GRADES, HUNGERS, SCHOOL } from '../../../shared/config.ts'
 import { isEditable, mainOf, toAvoid } from '../../../shared/rules.ts'
 import { PlateIcon } from '../../components/Tray.tsx'
 import { cap, dayLong, low, plural } from '../../format.ts'
@@ -25,7 +25,7 @@ export function Service() {
   return (
     <div className="page service">
       <header className="row-head">
-        <div><h1>{cap(dayLong(menu.date))}</h1><p className="muted">{isEditable(menu.date, now) ? `Provisoire : les familles peuvent changer jusqu'à la veille, ${DEADLINE_HOUR} h` : 'Nombres définitifs, hors absents du matin'}</p></div>
+        <div><p className="print-only">{SCHOOL.full}, {SCHOOL.city} : feuille de service</p><h1>{cap(dayLong(menu.date))}</h1><p className="muted">{isEditable(menu.date, now) ? `Provisoire : les familles peuvent changer jusqu'à la veille, ${DEADLINE_HOUR} h` : 'Nombres définitifs, hors absents du matin'}</p></div>
         <div className="steps no-print">
           <button className="icon-btn" aria-label="Service précédent" disabled={at === 0} onClick={() => setAt(at - 1)}><ChevronLeft size={20} /></button>
           <button className="icon-btn" aria-label="Service suivant" disabled={at === days.length - 1} onClick={() => setAt(at + 1)}><ChevronRight size={20} /></button>
@@ -53,7 +53,7 @@ export function Service() {
                     <li key={c.id} className={avoid.length ? 'bad' : ''}>
                       <span className="grow"><b>{c.name}</b>, {c.grade}<small>{[...(c.allergens.length ? [`allergie : ${c.allergens.join(', ')}`] : []), ...(c.diet !== 'tout' ? [DIETS.find((d) => d.id === c.diet)!.label.toLowerCase()] : [])].join('. ')}</small>
                         {avoid.length > 0 && <strong>Ne pas servir : {avoid.map((d) => low(d.name)).join(', ')}</strong>}</span>
-                      <span className={`pill ${p.dish}`}>{p.dish === 'plat' ? 'Plat du jour' : 'Végé'}</span>
+                      {avoid.includes(mainOf(menu, p.dish)) ? <span className="pill other">Autre plat à prévoir</span> : <span className={`pill ${p.dish}`}>{p.dish === 'plat' ? 'Plat du jour' : 'Végé'}</span>}
                     </li>
                   ))}
                 </ul>

@@ -31,7 +31,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         <button className="btn primary" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
       </form>
       <div className="demo">
-        <p>Version de démonstration, avec une école fictive. Entrez sans mot de passe :</p>
+        <p>Version de démonstration : élèves, menus et prix sont inventés. Entrez sans mot de passe :</p>
         <div className="demo-doors">
           <button className="btn" disabled={busy} onClick={() => enter('demo', 'cantine')}>Côté famille</button>
           <button className="btn" disabled={busy} onClick={() => enter('cuisine', 'cantine')}>Côté cuisine</button>
